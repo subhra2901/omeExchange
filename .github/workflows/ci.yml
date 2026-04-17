@@ -1,0 +1,42 @@
+name: C++20 OME CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install System Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y g++-13 cmake valgrind python3-pip
+        sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-13 100
+        sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-13 100
+
+    - name: Install Conan
+      run: |
+        pip3 install conan --break-system-packages
+        conan profile detect --force
+
+    - name: Conan Install (Release)
+      run: conan install . --output-folder=build --build=missing -s build_type=Release
+
+    - name: CMake Configure
+      working-directory: build
+      run: cmake .. -DCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+
+    - name: Build Engine & Tests
+      working-directory: build
+      run: cmake --build . -j $(nproc)
+
+    - name: Run Google Tests
+      working-directory: build
+      run: ctest --output-on-failure

@@ -1,0 +1,11 @@
+#build directories
+build/
+cmake-build-debug/
+cmake-build-release/
+
+# logs
+logs/
+
+conan.lock
+
+.DS_Store
