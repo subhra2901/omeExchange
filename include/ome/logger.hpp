@@ -17,3 +17,4 @@ namespace ome
 #define OME_ERROR(...)   SPDLOG_LOGGER_ERROR(ome::Logger::get(), __VA_ARGS__)
 #define OME_WARN(...)    SPDLOG_LOGGER_WARN(ome::Logger::get(), __VA_ARGS__)
 #define OME_DEBUG(...)   SPDLOG_LOGGER_DEBUG(ome::Logger::get(), __VA_ARGS__)
+#define OME_TRACE(...)   SPDLOG_LOGGER_TRACE(ome::Logger::get(), __VA_ARGS__)

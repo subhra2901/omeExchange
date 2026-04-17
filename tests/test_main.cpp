@@ -1,0 +1,54 @@
+#include <gtest/gtest.h>
+#include "ome/logger.hpp"
+#include <iostream>
+
+// 1. Define the custom listener class right before main()
+class SpdlogTestListener : public ::testing::EmptyTestEventListener {
+    void OnTestStart(const ::testing::TestInfo& test_info) override {
+        OME_INFO("Test Start: {}.{}", test_info.test_suite_name(), test_info.name());
+    }
+
+    void OnTestPartResult(const ::testing::TestPartResult& test_part_result) override {
+        if (test_part_result.failed()) {
+            OME_ERROR("Test Failed in {}:{}\n{}", 
+                test_part_result.file_name(), 
+                test_part_result.line_number(), 
+                test_part_result.summary());
+        }
+    }
+
+    void OnTestEnd(const ::testing::TestInfo& test_info) override {
+        if (test_info.result()->Passed()) {
+            OME_INFO("Test Passed: {}.{}", test_info.test_suite_name(), test_info.name());
+        }
+    }
+};
+
+int main(int argc, char **argv) {
+    // 1. Initialize Google Test
+    ::testing::InitGoogleTest(&argc, argv);
+    
+    // 2. Initialize our logging engine
+    try {
+        ome::Logger::init();
+        OME_INFO("=========================================");
+        OME_INFO("Starting OME Unit Test Suite");
+        OME_INFO("=========================================");
+    } catch (const std::exception& e) {
+        std::cerr << "CRITICAL: Failed to initialize test logger: " << e.what() << "\n";
+        return 1;
+    }
+
+    ::testing::TestEventListeners& listeners = ::testing::UnitTest::GetInstance()->listeners();
+
+    delete listeners.Release(listeners.default_result_printer());
+
+    listeners.Append(new SpdlogTestListener);
+    // 3. Run all the tests
+    int result = RUN_ALL_TESTS();
+    
+    // 4. Force flush the async queue to disk before the test runner exits
+    spdlog::shutdown();
+    
+    return result;
+}

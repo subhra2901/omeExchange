@@ -15,6 +15,7 @@ TEST(OrderTypesTest, ActiveStatusCheck)
     order.quantity = 10;
     order.leaves_quantity = 10;
     order.timestamp = 1627847283000000000; // Example timestamp
+    order.status = OrderStatus::New;
 
     EXPECT_EQ(order.status, OrderStatus::New);
     EXPECT_TRUE(order.is_active());

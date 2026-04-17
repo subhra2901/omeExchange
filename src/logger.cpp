@@ -59,8 +59,14 @@ namespace ome
         // 4. Create the asynchronous logger with the defined sinks.
         auto logger = std::make_shared<spdlog::async_logger>("ome_logger", sinks.begin(), sinks.end(), spdlog::thread_pool(), spdlog::async_overflow_policy::block);
         logger->set_level(spdlog::level::trace); // Set logger to log everything (sinks will filter based on their own levels).
-        spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] %v");
-        spdlog::flush_on(spdlog::level::warn); // Flush on every log message to ensure logs are written immediately.
+        spdlog::set_default_logger(logger);
+        
+        // NEW: Force the async queue to flush to the file every 1 second
+        spdlog::flush_every(std::chrono::seconds(1));
+        // Force immediate flush on Trace (every message)
+        spdlog::flush_on(spdlog::level::trace);
+        
+        spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%f] [%t] [%^%l%$] %v");
     }
 
     std::shared_ptr<spdlog::logger> Logger::get()
