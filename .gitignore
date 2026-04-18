@@ -4,8 +4,11 @@ cmake-build-debug/
 cmake-build-release/
 
 # logs
-logs/
+logs
 
 conan.lock
 
 .DS_Store
+
+.cache/
+compile_commands.json

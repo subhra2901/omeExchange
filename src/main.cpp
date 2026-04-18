@@ -19,5 +19,5 @@ int main()
         std::cerr << "Failed to initialize OmeExchange Engine: " << ex.what() << std::endl;
         return EXIT_FAILURE;
     }
-    
+    return EXIT_SUCCESS;
 }
