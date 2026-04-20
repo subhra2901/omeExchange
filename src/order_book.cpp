@@ -11,7 +11,7 @@ namespace ome
 
     bool OrderBook::add_order(Order order)
     {
-        if(order_exists(order.order_id))
+        if(order_exists(order.id))
         {
             OME_WARN("Attempted to add order with duplicate OrderId: {}", order.id);
             return false; // Order ID must be unique
@@ -64,5 +64,90 @@ namespace ome
         }
         return asks_.begin()->first; // Best ask is the first element in the map
     }
-    
-}
+    bool OrderBook::cancel_order(OrderId order_id)
+    {   
+        auto it = order_map_.find(order_id);
+        if (it == order_map_.end()) {
+            OME_WARN("Attempted to cancel non-existent OrderId: {}", order_id);
+            return false; // Order not found
+        }
+        OrderTracker& tracker = it->second;
+
+        if(tracker.side == Side::Buy)
+        {
+            auto& level = bids_[tracker.price];
+            level.total_quantity -= tracker.list_it->leaves_quantity;
+            level.orders.erase(tracker.list_it);
+            if (level.orders.empty()) {
+                bids_.erase(tracker.price); // Remove price level if no orders left
+            }
+            if(level.orders.empty())
+            {
+                OME_TRACE("Removed price level {} from bids after cancellation", tracker.price);
+                bids_.erase(tracker.price);
+            }
+        }
+        else
+        {
+            auto& level = asks_[tracker.price];
+            level.total_quantity -= tracker.list_it->leaves_quantity;
+            level.orders.erase(tracker.list_it);
+            if (level.orders.empty()) {
+                asks_.erase(tracker.price); // Remove price level if no orders left
+            }
+            if(level.orders.empty())
+            {
+                OME_TRACE("Removed price level {} from asks after cancellation", tracker.price);
+                asks_.erase(tracker.price);
+            }
+        }
+        order_map_.erase(it); // Remove from order map
+        OME_TRACE("Cancelled Order {} from book. Side: {}, Price: {}", 
+                  order_id, static_cast<int>(tracker.side), tracker.price);
+        return true;
+    }
+    bool OrderBook::modify_order(OrderId order_id,Price new_price, Quantity new_quantity)
+    {
+        auto it = order_map_.find(order_id);
+        if (it == order_map_.end()) {
+            OME_WARN("Attempted to modify non-existent OrderId: {}", order_id);
+            return false; // Order not found
+        }
+        OrderTracker& tracker = it->second;
+        Order order = *(tracker.list_it);
+
+        bool losses_priority = (new_price != order.price) || (new_quantity > order.leaves_quantity);
+        if(!losses_priority)
+        {
+            // If price is changing or quantity is increasing, we can simply update in place
+            order.leaves_quantity = new_quantity;
+            order.price = new_price;
+            *(tracker.list_it) = order; // Update the order in the list
+            if(tracker.side == Side::Buy)
+            {
+                auto& level = bids_[tracker.price];
+                level.total_quantity += (new_quantity - order.leaves_quantity);
+            }
+            else
+            {
+                auto& level = asks_[tracker.price];
+                level.total_quantity += (new_quantity - order.leaves_quantity);
+            }
+            OME_TRACE("Modified Order {} in place. New Price: {}, New Qty: {}", 
+                      order_id, new_price, new_quantity);
+        }
+        else
+        {
+            // If quantity is decreasing at the same price, we need to remove and re-add to maintain FIFO
+            cancel_order(order_id); // Remove from current level
+            order.leaves_quantity = new_quantity;
+            order.price = new_price; // Price is same but we set it for clarity
+            order.quantity = new_quantity; // Update total quantity as well
+            add_order(order); // Re-add with updated quantity (price is same)
+            OME_TRACE("Modified Order {} with loss of priority. Price: {}, New Qty: {}", 
+                      order_id, new_price, new_quantity);
+        }
+        // Remove from current level
+        return true;
+    }
+} // namespace ome

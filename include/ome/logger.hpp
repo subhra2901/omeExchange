@@ -1,3 +1,4 @@
+#define SPDLOG_ACTIVE_LEVEL SPDLOG_LEVEL_TRACE
 #pragma once
 #include <memory>
 #include <spdlog/spdlog.h>
@@ -7,7 +8,7 @@ namespace ome
     class Logger
     {
     public:
-        static void init();
+        static void init(const std::string& level_str = "info");
         static std::shared_ptr<spdlog::logger> get();
     };
 }

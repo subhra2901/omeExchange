@@ -27,10 +27,18 @@ class SpdlogTestListener : public ::testing::EmptyTestEventListener {
 int main(int argc, char **argv) {
     // 1. Initialize Google Test
     ::testing::InitGoogleTest(&argc, argv);
-    
+
+    std::string log_level = "info"; // Default log level
+    for (int i = 1; i < argc; ++i) {
+        std::string_view arg(argv[i]);
+        // Using C++20 starts_with
+        if (arg.starts_with("--log-level=")) {
+            log_level = std::string(arg.substr(12)); 
+        }
+    }
     // 2. Initialize our logging engine
     try {
-        ome::Logger::init();
+        ome::Logger::init(log_level);
         OME_INFO("=========================================");
         OME_INFO("Starting OME Unit Test Suite");
         OME_INFO("=========================================");

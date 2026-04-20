@@ -10,8 +10,9 @@
 
 namespace ome
 {
-    void Logger::init()
+    void Logger::init(const std::string& level_str)
     {
+        auto log_level = spdlog::level::from_str(level_str);
         //8192 items in the queue, 1 thread for logging, and a single sink that writes to both console and file.
         spdlog::init_thread_pool(8192, 1);
 
@@ -47,7 +48,7 @@ namespace ome
         // File sink :: logs everything to a file.
         auto file_sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(logfile.string(), true);
         file_sink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] %v");
-        file_sink->set_level(spdlog::level::trace); // Log everything to file.
+        file_sink->set_level(log_level); // Log everything to file.
         sinks.push_back(file_sink);
 
         // Console sink :: logs only warnings and above to the console.
@@ -58,7 +59,9 @@ namespace ome
 
         // 4. Create the asynchronous logger with the defined sinks.
         auto logger = std::make_shared<spdlog::async_logger>("ome_logger", sinks.begin(), sinks.end(), spdlog::thread_pool(), spdlog::async_overflow_policy::block);
-        logger->set_level(spdlog::level::trace); // Set logger to log everything (sinks will filter based on their own levels).
+       
+        logger->set_level(log_level); // Set logger to log everything (sinks will filter based on their own levels).
+        std::cout << "Initialized logger with log level: " << level_str << std::endl;
         spdlog::set_default_logger(logger);
         
         // NEW: Force the async queue to flush to the file every 1 second
