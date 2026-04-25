@@ -2,6 +2,7 @@
 
 #include "ome/types.hpp"
 #include <map>
+#include "ome/types/Order.hpp"
 #include <list>
 #include <unordered_map>
 #include <optional>

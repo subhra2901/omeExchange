@@ -1,6 +1,7 @@
 #include "ome/order_book.hpp"
 #include "ome/logger.hpp"
 #include "ome/types.hpp"
+#include "ome/types/Order.hpp"
 
 namespace ome
 {
@@ -11,36 +12,36 @@ namespace ome
 
     bool OrderBook::add_order(Order order)
     {
-        if(order_exists(order.id))
+        if(order_exists(order.get_id()))
         {
-            OME_WARN("Attempted to add order with duplicate OrderId: {}", order.id);
+            OME_WARN("Attempted to add order with duplicate OrderId: {}", order.get_id());
             return false; // Order ID must be unique
         }
 
         // Initialize leaves_qty if this is a brand new order
-        if (order.status == OrderStatus::PendingNew || order.status == OrderStatus::New) {
-            order.leaves_quantity = order.quantity;
-            order.status = OrderStatus::New;
+        if (order.get_status() == OrderStatus::PendingNew || order.get_status() == OrderStatus::New) {
+            order.set_leaves_quantity(order.get_quantity());
+            order.set_status(OrderStatus::New);
         }
-        if (order.side == Side::Buy)
+        if (order.get_side() == Side::Buy)
         {
-            auto& level = bids_[order.price];
-            level.price = order.price; // Ensure price is set
+            auto& level = bids_[order.get_price()];
+            level.price = order.get_price(); // Ensure price is set
             level.orders.push_back(order);
-            level.total_quantity += order.leaves_quantity;
-            order_map_[order.id] = {.side=order.side, .price=order.price, .list_it=std::prev(level.orders.end())};
+            level.total_quantity += order.get_leaves_quantity();
+            order_map_[order.get_id()] = {.side=order.get_side(), .price=order.get_price(), .list_it=std::prev(level.orders.end())};
         }
         else
         {
-            auto& level = asks_[order.price];
-            level.price = order.price; // Ensure price is set
+            auto& level = asks_[order.get_price()];
+            level.price = order.get_price(); // Ensure price is set
             level.orders.push_back(order);
-            level.total_quantity += order.leaves_quantity;
-            order_map_[order.id] = {.side=order.side, .price=order.price, .list_it=std::prev(level.orders.end())};
+            level.total_quantity += order.get_leaves_quantity();
+            order_map_[order.get_id()] = {.side=order.get_side(), .price=order.get_price(), .list_it=std::prev(level.orders.end())};
         }
 
         OME_TRACE("Added Order {} to book. Side: {}, Price: {}, Qty: {}", 
-                  order.id, static_cast<int>(order.side), order.price, order.leaves_quantity);
+                  order.get_id(), static_cast<int>(order.get_side()), order.get_price(), order.get_leaves_quantity());
         return true;
     }
 
@@ -76,7 +77,7 @@ namespace ome
         if(tracker.side == Side::Buy)
         {
             auto& level = bids_[tracker.price];
-            level.total_quantity -= tracker.list_it->leaves_quantity;
+            level.total_quantity -= tracker.list_it->get_leaves_quantity();
             level.orders.erase(tracker.list_it);
             if (level.orders.empty()) {
                 bids_.erase(tracker.price); // Remove price level if no orders left
@@ -90,7 +91,7 @@ namespace ome
         else
         {
             auto& level = asks_[tracker.price];
-            level.total_quantity -= tracker.list_it->leaves_quantity;
+            level.total_quantity -= tracker.list_it->get_leaves_quantity();
             level.orders.erase(tracker.list_it);
             if (level.orders.empty()) {
                 asks_.erase(tracker.price); // Remove price level if no orders left
@@ -116,22 +117,22 @@ namespace ome
         OrderTracker& tracker = it->second;
         Order order = *(tracker.list_it);
 
-        bool losses_priority = (new_price != order.price) || (new_quantity > order.leaves_quantity);
+        bool losses_priority = (new_price != order.get_price()) || (new_quantity > order.get_leaves_quantity());
         if(!losses_priority)
         {
             // If price is changing or quantity is increasing, we can simply update in place
-            order.leaves_quantity = new_quantity;
-            order.price = new_price;
+            order.set_leaves_quantity(new_quantity);
+            order.set_price(new_price);
             *(tracker.list_it) = order; // Update the order in the list
             if(tracker.side == Side::Buy)
             {
                 auto& level = bids_[tracker.price];
-                level.total_quantity += (new_quantity - order.leaves_quantity);
+                level.total_quantity += (new_quantity - order.get_leaves_quantity());
             }
             else
             {
                 auto& level = asks_[tracker.price];
-                level.total_quantity += (new_quantity - order.leaves_quantity);
+                level.total_quantity += (new_quantity - order.get_leaves_quantity());
             }
             OME_TRACE("Modified Order {} in place. New Price: {}, New Qty: {}", 
                       order_id, new_price, new_quantity);
@@ -140,9 +141,9 @@ namespace ome
         {
             // If quantity is decreasing at the same price, we need to remove and re-add to maintain FIFO
             cancel_order(order_id); // Remove from current level
-            order.leaves_quantity = new_quantity;
-            order.price = new_price; // Price is same but we set it for clarity
-            order.quantity = new_quantity; // Update total quantity as well
+            order.set_leaves_quantity(new_quantity);
+            order.set_price(new_price); // Price is same but we set it for clarity
+            order.set_quantity(new_quantity); // Update total quantity as well
             add_order(order); // Re-add with updated quantity (price is same)
             OME_TRACE("Modified Order {} with loss of priority. Price: {}, New Qty: {}", 
                       order_id, new_price, new_quantity);

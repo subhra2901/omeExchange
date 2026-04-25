@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "ome/order_book.hpp"
 #include "ome/logger.hpp"
+#include "ome/types/Order.hpp"
 
 using namespace ome;
 
@@ -16,8 +17,8 @@ protected:
 TEST_F(OrderBookTest, AddOrderandGetBestBidAsk)
 {
     OME_INFO("Starting unit test for AddOrderandGetBestBidAsk");
-    Order order{.id=1, .side=Side::Buy, .price=100, .quantity=10};
-    Order order2{.id=2, .side=Side::Sell, .price=110, .quantity=5}; 
+    Order order{1, 1, 1, Side::Buy, OrderType::Limit, TimeInForce::GTC, 100, 10, 0};
+    Order order2{2, 2, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, 110, 5, 0};
 
     EXPECT_TRUE(order_book->add_order(order));
     EXPECT_TRUE(order_book->add_order(order2));
@@ -32,7 +33,7 @@ TEST_F(OrderBookTest, AddOrderandGetBestBidAsk)
 TEST_F(OrderBookTest, CancelOrder)
 {
     OME_INFO("Starting unit test for CancelOrder");
-    Order order{.id=1, .side=Side::Buy, .price=100, .quantity=10};
+    Order order{1, 1, 1, Side::Buy, OrderType::Limit, TimeInForce::GTC, 100, 10, 0};
     EXPECT_TRUE(order_book->add_order(order));
     EXPECT_TRUE(order_book->order_exists(1));
 
@@ -44,7 +45,7 @@ TEST_F(OrderBookTest, CancelOrder)
 TEST_F(OrderBookTest, ModifyOrder)
 {
     OME_INFO("Starting unit test for ModifyOrder");
-    Order order{.id=1, .side=Side::Buy, .price=100, .quantity=10};
+    Order order{1, 1, 1, Side::Buy, OrderType::Limit, TimeInForce::GTC, 100, 10, 0};
     EXPECT_TRUE(order_book->add_order(order));
     EXPECT_TRUE(order_book->order_exists(1));
 

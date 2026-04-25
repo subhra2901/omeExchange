@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 
 namespace ome
 {
@@ -11,6 +10,7 @@ namespace ome
     using Price = uint64_t;
     using Quantity = uint64_t;
     using Timestamp = uint64_t; // Nanoseconds since epoch.
+    using AccountId = uint32_t;
 
     enum class Side : uint8_t
     {
@@ -48,20 +48,4 @@ namespace ome
         Expired
     };
 
-    struct Order {
-        OrderId id;
-        InstrumentId instrument_id;
-        Side side;
-        OrderType type;
-        TimeInForce tif;
-        Price price;
-        Quantity quantity;
-        Quantity leaves_quantity; // Quantity remaining to be filled.
-        Timestamp timestamp;
-        OrderStatus status;
-
-        [[nodiscard]] constexpr bool is_active() const noexcept {
-            return status == OrderStatus::New || status == OrderStatus::PartiallyFilled;
-        }
-    };  
 } // namespace ome
