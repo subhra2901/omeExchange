@@ -1,0 +1,22 @@
+CompileFlags:
+  Add:
+    - -Wno-everything
+    - -Wno-c++20-extensions
+  Remove:
+    - -Wconversion
+    - -Wsign-conversion
+    - -Wshadow
+    - -Wold-style-cast
+    - -Wcast-align
+    - -Woverloaded-virtual
+    - -Wnull-dereference
+    - -Wdouble-promotion
+
+Diagnostics:
+  ClangTidy:
+    Remove:
+      - modernize-*
+      - performance-*
+      - bugprone-*
+      - cppcoreguidelines-*
+      - readability-*

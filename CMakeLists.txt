@@ -19,6 +19,7 @@ add_library(ome_core STATIC
     src/logger.cpp
     src/config.cpp
     src/order_book.cpp
+    src/matchingengine.cpp
 )
 target_include_directories(ome_core PUBLIC include)
 target_link_libraries(ome_core PUBLIC spdlog::spdlog tomlplusplus::tomlplusplus)

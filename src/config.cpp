@@ -1,5 +1,4 @@
 #include "ome/config.hpp"
-#include "ome/logger.hpp"
 #include <toml++/toml.h>
 #include <iostream>
 

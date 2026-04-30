@@ -7,14 +7,14 @@ namespace ome
 {
     OrderBook::OrderBook(InstrumentId instrument_id) : instrument_(instrument_id)
     {
-        OME_INFO("Created OrderBook for Instrument: {}", instrument_id);
+        OME_INFO << "Created OrderBook for Instrument: " << instrument_id;
     }
 
     bool OrderBook::add_order(Order order)
     {
         if(order_exists(order.get_id()))
         {
-            OME_WARN("Attempted to add order with duplicate OrderId: {}", order.get_id());
+            OME_ERROR << "Attempted to add order with duplicate OrderId: " << order.get_id();
             return false; // Order ID must be unique
         }
 
@@ -40,8 +40,9 @@ namespace ome
             order_map_[order.get_id()] = {.side=order.get_side(), .price=order.get_price(), .list_it=std::prev(level.orders.end())};
         }
 
-        OME_TRACE("Added Order {} to book. Side: {}, Price: {}, Qty: {}", 
-                  order.get_id(), static_cast<int>(order.get_side()), order.get_price(), order.get_leaves_quantity());
+        OME_TRACE << "Added Order " << order.get_id() << " to book. Side: " 
+                  << static_cast<int>(order.get_side()) << ", Price: " << order.get_price() 
+                  << ", Qty: " << order.get_leaves_quantity();
         return true;
     }
 
@@ -69,7 +70,7 @@ namespace ome
     {   
         auto it = order_map_.find(order_id);
         if (it == order_map_.end()) {
-            OME_WARN("Attempted to cancel non-existent OrderId: {}", order_id);
+            OME_ERROR << "Attempted to cancel non-existent OrderId: " << order_id;
             return false; // Order not found
         }
         OrderTracker& tracker = it->second;
@@ -84,7 +85,7 @@ namespace ome
             }
             if(level.orders.empty())
             {
-                OME_TRACE("Removed price level {} from bids after cancellation", tracker.price);
+                OME_TRACE << "Removed price level " << tracker.price << " from bids after cancellation";
                 bids_.erase(tracker.price);
             }
         }
@@ -98,20 +99,20 @@ namespace ome
             }
             if(level.orders.empty())
             {
-                OME_TRACE("Removed price level {} from asks after cancellation", tracker.price);
+                OME_TRACE << "Removed price level " << tracker.price << " from asks after cancellation";
                 asks_.erase(tracker.price);
             }
         }
         order_map_.erase(it); // Remove from order map
-        OME_TRACE("Cancelled Order {} from book. Side: {}, Price: {}", 
-                  order_id, static_cast<int>(tracker.side), tracker.price);
+        OME_TRACE << "Cancelled Order " << order_id << " from book. Side: " 
+                  << static_cast<int>(tracker.side) << ", Price: " << tracker.price;
         return true;
     }
     bool OrderBook::modify_order(OrderId order_id,Price new_price, Quantity new_quantity)
     {
         auto it = order_map_.find(order_id);
         if (it == order_map_.end()) {
-            OME_WARN("Attempted to modify non-existent OrderId: {}", order_id);
+            OME_WARN << "Attempted to modify non-existent OrderId: " << order_id;
             return false; // Order not found
         }
         OrderTracker& tracker = it->second;
@@ -134,8 +135,8 @@ namespace ome
                 auto& level = asks_[tracker.price];
                 level.total_quantity += (new_quantity - order.get_leaves_quantity());
             }
-            OME_TRACE("Modified Order {} in place. New Price: {}, New Qty: {}", 
-                      order_id, new_price, new_quantity);
+            OME_TRACE << "Modified Order " << order_id << " in place. New Price: " 
+                      << new_price << ", New Qty: " << new_quantity;
         }
         else
         {
@@ -145,10 +146,47 @@ namespace ome
             order.set_price(new_price); // Price is same but we set it for clarity
             order.set_quantity(new_quantity); // Update total quantity as well
             add_order(order); // Re-add with updated quantity (price is same)
-            OME_TRACE("Modified Order {} with loss of priority. Price: {}, New Qty: {}", 
-                      order_id, new_price, new_quantity);
+            OME_TRACE << "Modified Order " << order_id << " with loss of priority. Price: " 
+                      << new_price << ", New Qty: " << new_quantity;
         }
         // Remove from current level
         return true;
     }
+    PriceLevel* OrderBook::get_best_bid_level() const
+    {
+        if (bids_.empty()) {
+            return nullptr; // No bids available
+        }
+        return const_cast<PriceLevel*>(&bids_.begin()->second); // Return pointer to best bid level
+    }
+    PriceLevel* OrderBook::get_best_ask_level() const
+    {
+        if (asks_.empty()) {
+            return nullptr; // No asks available
+        }
+        return const_cast<PriceLevel*>(&asks_.begin()->second); // Return pointer to best ask level
+    }
+   
+    void OrderBook::remove_top_order_from_level(Side side, Price price)
+    {
+        if (side == Side::Buy)
+        {
+            auto it = bids_.find(price);
+            if (it != bids_.end() && !it->second.orders.empty())
+            {
+                OrderId top_order_id = it->second.orders.front().get_id();
+                cancel_order(top_order_id); // This will handle removing from order map and price level
+            }
+        }
+        else
+        {
+            auto it = asks_.find(price);
+            if (it != asks_.end() && !it->second.orders.empty())
+            {
+                OrderId top_order_id = it->second.orders.front().get_id();
+                cancel_order(top_order_id); // This will handle removing from order map and price level
+            }
+        }
+    }
+
 } // namespace ome

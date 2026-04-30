@@ -32,8 +32,12 @@ namespace ome
         [[nodiscard]] std::optional<Price> get_best_bid() const noexcept;
         [[nodiscard]] std::optional<Price> get_best_ask() const noexcept;
 
+        PriceLevel* get_best_bid_level() const;
+        PriceLevel* get_best_ask_level() const;
+
         //Validation
         [[nodiscard]] bool order_exists(OrderId order_id) const noexcept;
+        void remove_top_order_from_level(Side side, Price price);
         
     private:
         InstrumentId instrument_;
@@ -51,7 +55,6 @@ namespace ome
             std::list<Order>::iterator list_it; // Iterator to the order in the price level
         };
         std::unordered_map<OrderId, OrderTracker> order_map_;
-
-        void remove_from_level(const OrderTracker& tracker);
+        
     };
 } //ome
