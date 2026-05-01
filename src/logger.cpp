@@ -4,7 +4,6 @@
 #include <chrono>
 #include <filesystem>
 #include <iostream>
-#include <mutex>
 #include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -15,12 +14,13 @@ static std::atomic<bool> initialized_{false};
 static std::atomic<bool> is_test_mode_{false};
 
 // LogStream implementation
-LogStream::LogStream(spdlog::logger *logger, spdlog::level::level_enum level)
-    : logger_(logger), level_(level) {}
+LogStream::LogStream(spdlog::logger *logger, spdlog::level::level_enum level,
+                     const char *file, int line, const char *func)
+    : logger_(logger), level_(level), file_(file), line_(line), func_(func) {}
 
 LogStream::~LogStream() {
   if (logger_ && logger_->should_log(level_)) {
-    logger_->log(level_, oss_.str());
+    logger_->log(spdlog::source_loc(file_, line_, func_), level_, oss_.str());
   }
 }
 
@@ -73,14 +73,15 @@ void Logger::init(const std::string &level_str, bool is_test) {
   // File sink with ANSI colors preserved
   auto file_sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(
       logfile.string(), true);
-  // Use pattern that preserves ANSI color codes in file
-  file_sink->set_pattern("%Y-%m-%d %H:%M:%S.%e [%^%l%$] %v");
+  // Use pattern: timestamp [level] [thread] file:line function - message
+  file_sink->set_pattern("%Y-%m-%d %H:%M:%S.%e [%^%l%$] [t%t] %s:%# %! - %v");
   file_sink->set_level(log_level);
   sinks.push_back(file_sink);
 
   // Console sink with colors
   auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-  console_sink->set_pattern("%Y-%m-%d %H:%M:%S.%e [%^%l%$] %v");
+  console_sink->set_pattern(
+      "%Y-%m-%d %H:%M:%S.%e [%^%l%$] [t%t] %s:%# %! - %v");
   console_sink->set_level(spdlog::level::warn); // Console shows warn and above
   sinks.push_back(console_sink);
 

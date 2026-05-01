@@ -1,5 +1,4 @@
 #pragma once
-#include "ome/logger.hpp"
 #include "ome/order_book.hpp"
 #include "ome/types.hpp"
 #include "ome/types/Order.hpp"

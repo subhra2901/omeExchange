@@ -31,6 +31,7 @@ namespace ome
         [[nodiscard]] InstrumentId get_instrument_id() const noexcept { return instrument_; }
         [[nodiscard]] std::optional<Price> get_best_bid() const noexcept;
         [[nodiscard]] std::optional<Price> get_best_ask() const noexcept;
+        
 
         PriceLevel* get_best_bid_level() const;
         PriceLevel* get_best_ask_level() const;
